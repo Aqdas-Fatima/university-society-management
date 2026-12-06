@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Society Management</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; }
+        button { padding: 10px 20px; font-size: 16px; background-color: #007BFF; color: white; border: none; cursor: pointer; border-radius: 5px; }
+        button:hover { background-color: #0056b3; }
+        #result { margin-top: 20px; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+    <h1>Welcome to Society Management</h1>
+        <!-- Form Society add karne ke liye -->
+    <div style="margin-bottom: 30px; padding: 20px; border: 1px solid #ccc; display: inline-block; border-radius: 8px;">
+        <h3>Add New Society</h3>
+        <input type="text" id="societyName" placeholder="Society Name" style="padding: 8px; margin: 5px;"><br>
+        <input type="text" id="societyDesc" placeholder="Description" style="padding: 8px; margin: 5px;"><br>
+        <button onclick="addSociety()">Add Society</button>
+    </div>
+    <hr>
+        <!-- AI Section -->
+    <div style="margin-bottom: 30px; padding: 20px; border: 1px solid #ccc; display: inline-block; border-radius: 8px; background-color: #f9f9f9;">
+        <h3>AI Society Recommendation 🤖</h3>
+        <p>Apni interest likhein (jaise: coding, sports, music):</p>
+        <input type="text" id="userInterest" placeholder="Your Interest" style="padding: 8px; margin: 5px;"><br>
+        <button onclick="getRecommendation()" style="background-color: #28a745;">Get Recommendation</button>
+        <div id="aiResult" style="margin-top: 15px; font-weight: bold; color: #007BFF;"></div>
+    </div>
+    <p>Neeche button par click karke database se societies dekhein:</p>
+    
+    <button onclick="getSocieties()">Show Societies</button>
+
+    <div id="result"></div>
+
+    <script>
+        // Yeh function API se data layega
+        async function getSocieties() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = "Loading..."; // Thoda wait karne ke liye
+
+            try {
+                // Backend API ko call kiya
+                const response = await fetch('http://localhost:3000/api/societies');
+                const data = await response.json();
+
+                if (data.length === 0) {
+                    resultDiv.innerHTML = "Abhi koi society database mein nahi hai.";
+                } else {
+                    // Agar data hua to list bana kar dikhayein
+                    let html = "<ul>";
+                    data.forEach(society => {
+                        html += `<li>${society.SocietyName}</li>`;
+                    });
+                    html += "</ul>";
+                    resultDiv.innerHTML = html;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = "Error aya data laane mein!";
+                console.log(error);
+            }
+        }
+                // Yeh function nayi society add karega
+        async function addSociety() {
+            const name = document.getElementById('societyName').value;
+            const desc = document.getElementById('societyDesc').value;
+
+            if(name === "" || desc === "") {
+                alert("Please dono fields bharein!");
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:3000/api/add-society', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ societyName: name, description: desc })
+                });
+                
+                const msg = await response.text();
+                alert(msg); // Popup aayega ke add ho gaya
+                
+                // Form khali kar dein
+                document.getElementById('societyName').value = "";
+                document.getElementById('societyDesc').value = "";
+                
+                // List ko refresh kar dein
+                getSocieties(); 
+
+            } catch (error) {
+                alert("Error aya society add karne mein!");
+            }
+        }
+                // Yeh function AI se recommendation mangwayega
+        async function getRecommendation() {
+            const interest = document.getElementById('userInterest').value;
+            const resultDiv = document.getElementById('aiResult');
+
+            if(interest === "") {
+                alert("Pehle apni interest likhein!");
+                return;
+            }
+
+            resultDiv.innerHTML = "AI soch raha hai...";
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/recommend', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ interest: interest })
+                });
+                
+                const data = await response.json();
+                resultDiv.innerHTML = "Aapke liye best society: " + data.recommended_society;
+            } catch (error) {
+                resultDiv.innerHTML = "AI se connect nahi ho paya!";
+            }
+        }
+    </script>
+</body>
+</html>

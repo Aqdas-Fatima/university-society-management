@@ -1,0 +1,1 @@
+# university-society-management
